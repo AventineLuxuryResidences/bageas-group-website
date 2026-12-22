@@ -13,8 +13,8 @@
   * { box-sizing:border-box; } [hidden] { display:none !important; }
   body { margin:0 auto; max-width:460px; padding:10px; font:14px/1.45 "Segoe UI", Roboto, Arial, sans-serif; color:#1d2430; background:#fff; }
   label { display:block; font-weight:600; color:var(--navy); margin-bottom:6px; }
-  form div { display:flex; gap:8px; }
-  #plate { flex:1; min-width:0; font:700 18px/1.2 "Segoe UI", Roboto, Arial, sans-serif; letter-spacing:.05em; text-transform:uppercase; padding:9px 10px; border:2px solid #1d2430; border-radius:8px; color:#1d2430; }
+  form button { width:100%; margin-top:8px; }
+  #plate { display:block; width:100%; font:700 18px/1.2 "Segoe UI", Roboto, Arial, sans-serif; letter-spacing:.05em; text-transform:uppercase; padding:9px 10px; border:2px solid #1d2430; border-radius:8px; color:#1d2430; }
   #plate::placeholder { color:#7a8390; font-weight:400; }
   button { font-family:inherit; font-size:14px; font-weight:600; padding:10px 12px; border:0; border-radius:6px; background:var(--red); color:#fff; cursor:pointer; }
   button:disabled { background:#C5CAD1; cursor:default; } :focus-visible { outline:3px solid #2f6fd6; outline-offset:2px; }
@@ -24,6 +24,7 @@
   .vin { background:var(--bg); border-radius:8px; padding:10px 12px; margin:12px 0; } .vin span { display:block; font-size:13px; color:var(--muted); } .vin b { font:700 17px/1.4 Consolas, "Courier New", monospace; overflow-wrap:anywhere; } .vin button { width:100%; margin-top:8px; }
   .note { background:#FFF6E0; border-radius:6px; padding:8px 12px; margin:12px 0 0; color:#6b4a00; } .note.bad { background:#FDECEC; color:#8f1c13; }
   dl { margin:0; } dl div { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid var(--line); } dt { color:var(--muted); } dd { margin:0; font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
+  @media (max-width:260px) { .vin { padding:10px 8px; } .vin b { font-size:14px; } }
   .src { font-size:12px; color:var(--muted); margin:14px 0 0; }
 </style>
 </head>
@@ -51,7 +52,7 @@ const say = (t, c = "") => { $("msg").textContent = t; $("msg").className = c; }
 const clean = s => { const p = s.normalize("NFD").replace(/[\u0300-\u036f\s.\-–]/g, "").toUpperCase(); return /^(?=.*\d)[A-ZΑ-Ω0-9]{3,10}$/.test(p) ? p : null; };
 const title = v => [v.make, v.model].filter(Boolean).join(" ");
 const rows = v => [
-  ["Τύπος", v.vehicle_type], ["Χρήση", v.usage_type], ["Χρώμα", v.color], ["Κυβικά", num(v.engine_cc) && num(v.engine_cc) + " cc"], ["Φορολογήσιμοι ίπποι", num(v.taxable_hp)],
+  ["Χρώμα", v.color], ["Κυβικά", num(v.engine_cc) && num(v.engine_cc) + " cc"],
   ["Πρώτη άδεια", date(v.first_registration_date)], ["Πρώτη άδεια στο εξωτερικό", date(v.first_registration_abroad_date)], ["Έκδοση τωρινής άδειας", date(v.license_issued_date)],
   ["Τελευταίο ΚΤΕΟ", date(v.kteo_inspection_date)], ["Χιλιόμετρα στο ΚΤΕΟ", num(v.odometer_km)], ["Επόμενο ΚΤΕΟ", date(v.kteo_next_due)], ["Κατάσταση", v.vehicle_status],
 ].filter(r => r[1]);
