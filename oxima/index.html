@@ -2,27 +2,108 @@
 <html lang="el">
 <head>
 <meta charset="utf-8">
-<!-- Κουμπί για την πλαϊνή στήλη του LiveAgent. Ανοίγει την αναζήτηση οχήματος σε δικό της παράθυρο, όπου ζητείται σύνδεση. Καμία πληροφορία εδώ. -->
+<!-- Αναζήτηση οχήματος για την πλαϊνή στήλη του LiveAgent. Ρωτάει απευθείας το OpenCar (https://opencar.data.gov.gr/docs) από τον browser. Δεν αποθηκεύει τίποτα. -->
 <title>Αναζήτηση οχήματος</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://opencar.data.gov.gr; form-action 'none'; base-uri 'none'">
 <style>
-  body { margin:0; padding:12px; font:14px/1.5 "Segoe UI", Roboto, Arial, sans-serif; color:#5B6573; background:#fff; }
-  a { display:block; padding:13px 12px; border-radius:6px; background:#D0202F; color:#fff; font-size:16px; font-weight:600; text-align:center; text-decoration:none; }
-  a:hover { background:#B01A27; } a:focus-visible { outline:3px solid #2f6fd6; outline-offset:2px; }
-  p { margin:10px 0 0; }
+  :root { --navy:#2D3B4E; --red:#D0202F; --line:#DDE1E6; --muted:#5B6573; --bg:#F5F6F8; }
+  * { box-sizing:border-box; } [hidden] { display:none !important; }
+  body { margin:0 auto; max-width:460px; padding:10px; font:14px/1.45 "Segoe UI", Roboto, Arial, sans-serif; color:#1d2430; background:#fff; }
+  label { display:block; font-weight:600; color:var(--navy); margin-bottom:6px; }
+  form div { display:flex; gap:8px; }
+  #plate { flex:1; min-width:0; font:700 18px/1.2 "Segoe UI", Roboto, Arial, sans-serif; letter-spacing:.05em; text-transform:uppercase; padding:9px 10px; border:2px solid #1d2430; border-radius:8px; color:#1d2430; }
+  #plate::placeholder { color:#7a8390; font-weight:400; }
+  button { font:600 14px/1.2 inherit; font-family:inherit; padding:10px 12px; border:0; border-radius:6px; background:var(--red); color:#fff; cursor:pointer; }
+  button:disabled { background:#C5CAD1; cursor:default; } :focus-visible { outline:3px solid #2f6fd6; outline-offset:2px; }
+  button.sec { background:#fff; color:var(--navy); border:1px solid #AAB2BD; width:100%; margin-top:12px; } button.done { background:#1B7F3B; color:#fff; border-color:#1B7F3B; }
+  #msg { margin:10px 0 0; } #msg:empty { display:none; } .err { color:#B42318; font-weight:600; } .muted { color:var(--muted); }
+  h1 { font-size:18px; line-height:1.25; margin:14px 0 0; color:var(--navy); overflow-wrap:anywhere; } #sub { margin:2px 0 0; color:var(--muted); }
+  .vin { background:var(--bg); border-radius:8px; padding:10px 12px; margin:12px 0; } .vin span { display:block; font-size:13px; color:var(--muted); } .vin b { font:700 17px/1.4 Consolas, "Courier New", monospace; overflow-wrap:anywhere; } .vin button { width:100%; margin-top:8px; }
+  .note { background:#FFF6E0; border-radius:6px; padding:8px 12px; margin:12px 0 0; color:#6b4a00; } .note.bad { background:#FDECEC; color:#8f1c13; }
+  dl { margin:0; } dl div { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid var(--line); } dt { color:var(--muted); } dd { margin:0; font-weight:600; text-align:right; font-variant-numeric:tabular-nums; }
+  .src { font-size:12px; color:var(--muted); margin:14px 0 0; }
 </style>
 </head>
 <body>
-<a id="go" href="https://www.meas-online.eu/ticket/oxima" target="_blank">Αναζήτηση οχήματος</a>
-<p>Ανοίγει σε νέο παράθυρο. Αν ζητήσει σύνδεση, βάλε το email σου.</p>
+<form id="f">
+  <label for="plate">Πινακίδα</label>
+  <div><input id="plate" placeholder="ΙΒΧ 1234" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="go">Αναζήτηση</button></div>
+  <p id="msg" role="status"></p>
+</form>
+<section id="res" hidden>
+  <h1 id="name"></h1><p id="sub"></p>
+  <div id="notes"></div>
+  <div class="vin"><span>Αριθμός πλαισίου (VIN)</span><b id="vin"></b><button type="button" id="cv">Αντιγραφή VIN</button></div>
+  <dl id="more"></dl>
+  <button type="button" class="sec" id="all">Αντιγραφή όλων</button>
+</section>
+<p class="src">Στοιχεία από το OpenCar του data.gov.gr. Επιβεβαίωσε το πλαίσιο από την άδεια πριν παραγγείλεις.</p>
 <script>
-// Στενό παράθυρο δεξιά στην οθόνη. Αν ο browser δεν το επιτρέψει, το link ανοίγει κανονικά σε καρτέλα.
-document.getElementById("go").onclick = function (e) {
-  var w = 420, h = Math.min(820, screen.availHeight - 60), left = (screen.availLeft || 0) + screen.availWidth - w - 20;
-  var win = window.open(this.href, "meas-oxima", "popup,width=" + w + ",height=" + h + ",left=" + left + ",top=40");
-  if (win) { e.preventDefault(); win.focus(); }
+const API = "https://opencar.data.gov.gr/api/v1/vehicles/";
+const $ = id => document.getElementById(id), el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
+const date = d => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d.split("-").reverse().join("/") : "", num = n => n > 0 ? Number(n).toLocaleString("el-GR") : "";
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let cur = null;
+const say = (t, c = "") => { $("msg").textContent = t; $("msg").className = c; };
+const clean = s => { const p = s.normalize("NFD").replace(/[\u0300-\u036f\s.\-–]/g, "").toUpperCase(); return /^(?=.*\d)[A-ZΑ-Ω0-9]{3,10}$/.test(p) ? p : null; };
+const title = v => [v.make, v.model].filter(Boolean).join(" ");
+const rows = v => [
+  ["Τύπος", v.vehicle_type], ["Χρήση", v.usage_type], ["Χρώμα", v.color], ["Κυβικά", num(v.engine_cc) && num(v.engine_cc) + " cc"], ["Φορολογήσιμοι ίπποι", num(v.taxable_hp)],
+  ["Πρώτη άδεια", date(v.first_registration_date)], ["Πρώτη άδεια στο εξωτερικό", date(v.first_registration_abroad_date)], ["Έκδοση τωρινής άδειας", date(v.license_issued_date)],
+  ["Τελευταίο ΚΤΕΟ", date(v.kteo_inspection_date)], ["Χιλιόμετρα στο ΚΤΕΟ", num(v.odometer_km)], ["Επόμενο ΚΤΕΟ", date(v.kteo_next_due)], ["Κατάσταση", v.vehicle_status],
+].filter(r => r[1]);
+
+async function lookup(plate) {
+  let r;
+  for (let i = 0; i < 2; i++) {
+    r = await fetch(API + encodeURIComponent(plate), { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+    const after = Number(r.headers.get("Retry-After")) || 1;
+    if (r.status !== 429 || i || after > 3) break;
+    await wait(after * 1000 + 200);
+  }
+  if (r.ok) { const v = await r.json(); if (v && v.plate && v.make) { if (r.headers.get("X-Data-Stale") === "true") v.stale = date(r.headers.get("X-Data-As-Of")) || "?"; return v; } }
+  throw new Error({ 404: "Δεν βρέθηκε όχημα με αυτή την πινακίδα. Έλεγξε αν είναι γραμμένη σωστά.", 400: "Το OpenCar δεν δέχτηκε αυτή την πινακίδα. Έλεγξε γράμματα και αριθμούς.", 422: "Το OpenCar δεν δέχτηκε αυτή την πινακίδα. Έλεγξε γράμματα και αριθμούς.",
+    429: "Έγιναν πολλές αναζητήσεις μαζί. Περίμενε λίγο και δοκίμασε ξανά.", 503: "Το μητρώο οχημάτων δεν είναι διαθέσιμο τώρα. Δοκίμασε ξανά σε λίγο." }[r.status] || "Το OpenCar δεν έδωσε στοιχεία. Δοκίμασε ξανά σε λίγο.");
+}
+function show(v) {
+  cur = v; $("name").textContent = title(v);
+  const y = (v.first_registration_abroad_date || v.first_registration_date || "").slice(0, 4);
+  $("sub").textContent = v.plate + (y ? ", πρώτη άδεια " + y : "");
+  $("vin").textContent = v.chassis_number || "Δεν το δίνει το μητρώο"; $("cv").hidden = !v.chassis_number;
+  const notes = [];
+  if (v.stale) notes.push(["", v.stale === "?" ? "Το μητρώο δεν απαντά τώρα. Αυτά είναι παλιότερα στοιχεία." : `Το μητρώο δεν απαντά τώρα. Αυτά είναι στοιχεία από ${v.stale}.`]);
+  if (date(v.kteo_next_due)) {
+    const n = Math.round((Date.parse(v.kteo_next_due) - Date.parse(new Date().toLocaleDateString("sv-SE"))) / 864e5), d = date(v.kteo_next_due);
+    if (n < 0) notes.push(["bad", `Το ΚΤΕΟ έληξε στις ${d}.`]); else if (n <= 60) notes.push(["", n ? `Το ΚΤΕΟ λήγει σε ${n} ${n === 1 ? "ημέρα" : "ημέρες"}, στις ${d}.` : "Το ΚΤΕΟ λήγει σήμερα."]);
+  }
+  $("notes").replaceChildren(...notes.map(([c, t]) => el("p", { className: "note " + c, textContent: t })));
+  $("more").replaceChildren(...rows(v).map(([k, x]) => el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: x }))));
+  $("res").hidden = false;
+}
+$("f").onsubmit = async e => {
+  e.preventDefault(); if ($("go").disabled) return;
+  const plate = clean($("plate").value);
+  if (!plate) { $("res").hidden = true; say("Γράψε την πινακίδα όπως στο παράδειγμα: ΙΒΧ 1234.", "err"); $("plate").focus(); return; }
+  $("go").disabled = true; $("res").hidden = true; say("Αναζήτηση…", "muted");
+  try { const v = await lookup(plate); say(""); show(v); $("plate").select(); }
+  catch (x) { say(x instanceof TypeError || x.name === "TimeoutError" || x instanceof SyntaxError ? "Το OpenCar δεν απάντησε. Δοκίμασε ξανά σε λίγο." : x.message, "err"); }
+  $("go").disabled = false;
 };
+async function toClip(text) {
+  try { return await navigator.clipboard.writeText(text); } catch {}
+  const t = el("textarea", { value: text }); t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select();
+  const ok = document.execCommand("copy"); t.remove(); if (!ok) throw new Error();
+}
+async function copy(b, text) {
+  const t = b.dataset.t ??= b.textContent;
+  try { await toClip(text); b.textContent = "Αντιγράφηκε ✓"; b.classList.add("done"); } catch { b.textContent = "Δεν αντιγράφηκε"; }
+  clearTimeout(b.t_); b.t_ = setTimeout(() => { b.textContent = t; b.classList.remove("done"); }, 1800);
+}
+$("cv").onclick = () => copy($("cv"), cur.chassis_number);
+$("all").onclick = () => copy($("all"), [["Πινακίδα", cur.plate], ["Όχημα", title(cur)], ["VIN", cur.chassis_number], ...rows(cur)].filter(r => r[1]).map(r => r.join(": ")).join("\n"));
 </script>
 </body>
 </html>
