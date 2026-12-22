@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<!-- Κουμπί για την πλαϊνή στήλη του LiveAgent. Ανοίγει την αναζήτηση οχήματος σε δικό της παράθυρο, όπου ζητείται σύνδεση. Καμία πληροφορία εδώ. -->
+<title>Αναζήτηση οχήματος</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<style>
+  body { margin:0; padding:12px; font:14px/1.5 "Segoe UI", Roboto, Arial, sans-serif; color:#5B6573; background:#fff; }
+  a { display:block; padding:13px 12px; border-radius:6px; background:#D0202F; color:#fff; font-size:16px; font-weight:600; text-align:center; text-decoration:none; }
+  a:hover { background:#B01A27; } a:focus-visible { outline:3px solid #2f6fd6; outline-offset:2px; }
+  p { margin:10px 0 0; }
+</style>
+</head>
+<body>
+<a id="go" href="https://www.meas-online.eu/ticket/oxima" target="_blank">Αναζήτηση οχήματος</a>
+<p>Ανοίγει σε νέο παράθυρο. Αν ζητήσει σύνδεση, βάλε το email σου.</p>
+<script>
+// Στενό παράθυρο δεξιά στην οθόνη. Αν ο browser δεν το επιτρέψει, το link ανοίγει κανονικά σε καρτέλα.
+document.getElementById("go").onclick = function (e) {
+  var w = 420, h = Math.min(820, screen.availHeight - 60), left = (screen.availLeft || 0) + screen.availWidth - w - 20;
+  var win = window.open(this.href, "meas-oxima", "popup,width=" + w + ",height=" + h + ",left=" + left + ",top=40");
+  if (win) { e.preventDefault(); win.focus(); }
+};
+</script>
+</body>
+</html>
